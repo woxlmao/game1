@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Memory Grid Game</title>
+  <style>
+    body {
+      background: #111;
+      color: #fff;
+      font-family: monospace;
+      text-align: center;
+      padding-top: 40px;
+    }
+    h1 {
+      font-size: 2em;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(4, 60px);
+      gap: 10px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .cell {
+      width: 60px;
+      height: 60px;
+      background-color: #333;
+      border-radius: 5px;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+    .active {
+      background-color: #0f0;
+    }
+    .wrong {
+      background-color: #f00 !important;
+    }
+    #status {
+      margin-top: 20px;
+      font-size: 0.2em;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 1em;
+      background: #444;
+      border: none;
+      border-radius: 5px;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #666;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧠 Memory Grid Game</h1>
+  <div id="status">Level: 1</div>
+  <div id="grid"></div>
+  <button id="startBtn">Start Game</button>
+
+  <script>
+    const gridSize = 4;
+    const grid = document.getElementById('grid');
+    const status = document.getElementById('status');
+    const startBtn = document.getElementById('startBtn');
+
+    let sequence = [];
+    let playerInput = [];
+    let level = 1;
+    let acceptingInput = false;
+
+    function createGrid() {
+      grid.innerHTML = '';
+      for (let i = 0; i < gridSize * gridSize; i++) {
+        const cell = document.createElement('div');
+        cell.classList.add('cell');
+        cell.dataset.index = i;
+        grid.appendChild(cell);
+      }
+    }
+
+    function getRandomCells(count) {
+      const arr = [];
+      while (arr.length < count) {
+        const rand = Math.floor(Math.random() * gridSize * gridSize);
+        if (!arr.includes(rand)) arr.push(rand);
+      }
+      return arr;
+    }
+
+    function flashSequence(seq) {
+      acceptingInput = false;
+      let i = 0;
+      const cells = document.querySelectorAll('.cell');
+      const interval = setInterval(() => {
+        if (i > 0) cells[seq[i - 1]].classList.remove('active');
+        if (i < seq.length) {
+          cells[seq[i]].classList.add('active');
+          i++;
+        } else {
+          clearInterval(interval);
+          setTimeout(() => {
+            cells.forEach(cell => cell.classList.remove('active'));
+            acceptingInput = true;
+            playerInput = [];
+          }, 300);
+        }
+      }, 600);
+    }
+
+    function startGame() {
+      level = 1;
+      nextLevel();
+    }
+
+    function nextLevel() {
+      status.textContent = `Level: ${level}`;
+      sequence = getRandomCells(level + 2);
+      flashSequence(sequence);
+    }
+
+    function gameOver(wrongCell) {
+      acceptingInput = false;
+      status.textContent = `💀 Game Over at Level ${level}`;
+      wrongCell.classList.add('wrong');
+      startBtn.textContent = 'Restart Game';
+      startBtn.style.display = 'inline-block';
+    }
+
+    grid.addEventListener('click', e => {
+      if (!acceptingInput || !e.target.classList.contains('cell')) return;
+      const index = parseInt(e.target.dataset.index);
+      const expected = sequence[playerInput.length];
+
+      playerInput.push(index);
+
+      if (index === expected) {
+        e.target.classList.add('active');
+        setTimeout(() => e.target.classList.remove('active'), 200);
+
+        if (playerInput.length === sequence.length) {
+          acceptingInput = false;
+          level++;
+          setTimeout(() => nextLevel(), 800);
+        }
+      } else {
+        gameOver(e.target);
+      }
+    });
+
+    startBtn.addEventListener('click', () => {
+      startBtn.style.display = 'none';
+      createGrid();
+      startGame();
+    });
+  </script>
+</body>
+</html>
+
